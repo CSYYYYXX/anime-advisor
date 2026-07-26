@@ -1,0 +1,15 @@
+[Unit]
+Description=Refresh current anime episodes from Bangumi
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/csy/interesting/comic
+EnvironmentFile=-/home/csy/interesting/comic/data/app-service.env
+ExecStart=/home/csy/.nvm/versions/node/v22.22.2/bin/node /home/csy/interesting/comic/scripts/sync_current_episodes.mjs
+Nice=10
+Restart=on-failure
+RestartSec=5min

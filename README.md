@@ -4,24 +4,17 @@
 
 线上示例：<https://anime.nst00.com>
 
-## 开源范围
-
-本仓库开源 **Web 应用与推荐（RAG）架构**：意图解析、SQLite 混合召回、模型排序与推荐理由生成、追番与可用平台界面、管理后台。
-
-**数据获取与构建管线不随仓库分发**（Bangumi Archive 同步、剧集与可用平台数据抓取等脚本，以及所有数据库文件）。`package.json` 中以 `data:`、`availability:`、`episodes:` 开头的脚本引用的是私有管线，克隆后不可用。
-
 ## 本地运行
 
-要求 Node.js 22+。
+要求 Node.js 22+、Python 3.10+。
 
 ```bash
 npm install
+npm run data:sync
 npm run dev
 ```
 
-打开 `http://localhost:3000`。
-
-条目数据库 `data/bangumi.db` 需要自行准备（表结构见 `src/lib/schema.sql`，数据可基于 Bangumi 官方 Archive 自行构建）；本地数据库不可用时，推荐链路会降级到 Bangumi Public API。
+打开 `http://localhost:3000`。`npm run data:sync` 会下载并校验最新的官方 Archive，流式构建 `data/bangumi.db`。首次同步需要约 500 MB 下载空间和约 1 GB 临时空间。仓库不包含任何数据库文件；本地数据库不可用时，推荐链路会降级到 Bangumi Public API。
 
 模型配置按以下顺序读取：
 
@@ -55,6 +48,9 @@ npm run dev          # 开发服务器
 npm run build        # 生产构建
 npm run lint         # ESLint
 npm test             # TypeScript 单元测试
+python3 -m unittest  # Archive 解析测试
+npm run data:sync    # 同步完整 Archive
+npm run data:sample  # 创建小型开发数据库（会覆盖现有数据库）
 ```
 
 健康检查位于 `/api/health`。

@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh current anime episodes every six hours
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=6h
+RandomizedDelaySec=10min
+Persistent=true
+Unit=anime-episode-sync.service
+
+[Install]
+WantedBy=timers.target

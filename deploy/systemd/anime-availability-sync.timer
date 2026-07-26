@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh regional anime availability daily
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=24h
+RandomizedDelaySec=30min
+Persistent=true
+Unit=anime-availability-sync.service
+
+[Install]
+WantedBy=timers.target
