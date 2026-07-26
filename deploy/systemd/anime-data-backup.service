@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up Anime Advisor persistent databases
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/csy/interesting/comic
+ExecStart=/home/csy/.nvm/versions/node/v22.22.2/bin/node /home/csy/interesting/comic/scripts/backup_app_data.mjs
+Nice=10
+Restart=on-failure
+RestartSec=10min

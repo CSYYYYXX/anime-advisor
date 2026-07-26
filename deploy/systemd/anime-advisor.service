@@ -1,0 +1,20 @@
+[Unit]
+Description=Anime Advisor web application
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/csy/interesting/comic
+Environment=NODE_ENV=production
+EnvironmentFile=-/home/csy/interesting/comic/data/app-service.env
+ExecStart=/home/csy/.nvm/versions/node/v22.22.2/bin/node /home/csy/interesting/comic/node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3001
+ExecStartPost=/bin/sh -c 'for i in $(seq 1 60); do curl -sf --noproxy "*" http://127.0.0.1:3001/api/health >/dev/null 2>&1 && exit 0; sleep 2; done; exit 0'
+TimeoutStartSec=180
+Restart=on-failure
+RestartSec=5s
+SuccessExitStatus=143
+TimeoutStopSec=20s
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up Anime Advisor persistent databases daily
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=24h
+RandomizedDelaySec=45min
+Persistent=true
+Unit=anime-data-backup.service
+
+[Install]
+WantedBy=timers.target

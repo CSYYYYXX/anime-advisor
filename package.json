@@ -1,0 +1,55 @@
+{
+  "name": "anime-advisor",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "data:sync": "python3 scripts/sync_archive.py --database data/bangumi.next.db",
+    "data:deploy": "node scripts/deploy_archive_db.mjs",
+    "data:update": "npm run data:sync && npm run data:deploy",
+    "data:sample": "python3 scripts/create_sample_db.py",
+    "availability:extract": "node scripts/sync_availability.mjs --extract-only",
+    "availability:sample": "node scripts/sync_availability.mjs --sample-only --limit 200 --countries CN,JP,US,HK,TW",
+    "availability:spike": "node scripts/sync_availability.mjs --limit 200 --countries CN,JP,US,HK,TW",
+    "availability:audit": "node scripts/audit_availability_feasibility.mjs",
+    "availability:sync": "node scripts/sync_availability.mjs --limit 1000 --countries CN,JP,US,HK,TW",
+    "episodes:sync": "node scripts/sync_current_episodes.mjs",
+    "notifications:build": "node scripts/build_notifications.mjs",
+    "db:migrate": "node scripts/migrate_app_db.mjs",
+    "check:tracking": "node scripts/tracking_api_check.mjs",
+    "check:availability": "node scripts/availability_admin_check.mjs",
+    "data:backup": "node scripts/backup_app_data.mjs",
+    "data:restore-check": "node scripts/verify_backup_restore.mjs",
+    "check:tracking-visual": "node scripts/tracking_visual_check.mjs"
+  },
+  "dependencies": {
+    "better-auth": "^1.6.23",
+    "better-sqlite3": "12.11.1",
+    "cheerio": "^1.1.2",
+    "lucide-react": "0.544.0",
+    "next": "16.2.10",
+    "openai": "6.46.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "undici": "8.7.0",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "7.6.13",
+    "@types/node": "22.15.3",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "eslint": "9.39.1",
+    "eslint-config-next": "16.2.10",
+    "playwright-core": "1.61.1",
+    "typescript": "5.9.3",
+    "vitest": "4.1.10"
+  },
+  "overrides": {
+    "postcss": "8.5.10"
+  }
+}

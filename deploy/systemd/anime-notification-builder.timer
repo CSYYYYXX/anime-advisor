@@ -1,0 +1,12 @@
+[Unit]
+Description=Build Anime Advisor notifications every thirty minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=30min
+RandomizedDelaySec=5min
+Persistent=true
+Unit=anime-notification-builder.service
+
+[Install]
+WantedBy=timers.target
