@@ -235,8 +235,8 @@ export function AnimeAdvisor() {
               {result.interpretation.countryCode && result.interpretation.availabilityMode !== "ignore" && <span>{result.interpretation.countryCode} · {result.interpretation.availabilityMode === "require" ? (locale === "zh" ? "仅限已确认可看" : locale === "ja" ? "配信確認済みのみ" : "Confirmed only") : (locale === "zh" ? "优先可看" : locale === "ja" ? "視聴可能を優先" : "Prefer available")}</span>}
             </div>
             <div className="subject-grid recommendation-grid">
-              {visibleRecommendations.map((subject) => (
-                <SubjectCard key={subject.id} subject={subject} onOpen={setSelected} onDismiss={dismiss} onSave={toggleSaved} onWatch={startWatching} saved={saved.includes(subject.id)} watching={watching.includes(subject.id)} />
+              {visibleRecommendations.map((subject, index) => (
+                <SubjectCard key={subject.id} subject={subject} dealIndex={index} onOpen={setSelected} onDismiss={dismiss} onSave={toggleSaved} onWatch={startWatching} saved={saved.includes(subject.id)} watching={watching.includes(subject.id)} />
               ))}
             </div>
             {!visibleRecommendations.length && <div className="all-dismissed"><p>{copy.allReviewed}</p><button onClick={() => submit()}>{copy.anotherBatch}</button></div>}
@@ -251,7 +251,7 @@ export function AnimeAdvisor() {
               <Search size={20} />
             </div>
             {discover ? (
-              <div className="subject-grid discover-grid">{discover.picks.slice(0, 6).map((subject) => <SubjectCard key={subject.id} subject={subject} onOpen={setSelected} onSave={toggleSaved} onWatch={startWatching} saved={saved.includes(subject.id)} watching={watching.includes(subject.id)} />)}</div>
+              <div className="subject-grid discover-grid">{discover.picks.slice(0, 6).map((subject, index) => <SubjectCard key={subject.id} subject={subject} dealIndex={index} onOpen={setSelected} onSave={toggleSaved} onWatch={startWatching} saved={saved.includes(subject.id)} watching={watching.includes(subject.id)} />)}</div>
             ) : <LoadingCards />}
           </section>
         )}

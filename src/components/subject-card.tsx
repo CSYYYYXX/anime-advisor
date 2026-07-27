@@ -19,6 +19,7 @@ export function SubjectCard({
   onWatch,
   saved,
   watching,
+  dealIndex,
 }: {
   subject: Subject | Recommendation;
   onOpen: (subject: Subject) => void;
@@ -27,15 +28,17 @@ export function SubjectCard({
   onWatch?: (subject: Subject) => void;
   saved?: boolean;
   watching?: boolean;
+  dealIndex?: number;
 }) {
   const { locale, copy } = useI18n();
   const title = subjectTitle(subject, locale);
   const secondaryTitle = secondarySubjectTitle(subject, locale);
+  const premium = isRecommendation(subject) && subject.score >= 8.5;
   const watchLabel = watching
     ? locale === "zh" ? "正在追番" : locale === "ja" ? "視聴中" : "Watching"
     : locale === "zh" ? "开始追番" : locale === "ja" ? "視聴を開始" : "Start watching";
   return (
-    <article className="subject-card">
+    <article className={`subject-card ${premium ? "is-ssr" : ""}`} style={dealIndex === undefined ? undefined : ({ "--deal": dealIndex } as React.CSSProperties)}>
       <button className="cover-button" onClick={() => onOpen(subject)} aria-label={`${copy.details}: ${title}`}>
         <div className="cover-frame">
           <CoverImage subject={subject} sizes="(max-width: 720px) 36vw, 220px" />
