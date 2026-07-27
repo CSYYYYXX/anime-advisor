@@ -229,6 +229,12 @@ export function getProviderOverview(subjectIds: number[], countryCode: string): 
     }
   }
   const knownSubjectCount = availability.filter((item) => item.state === "available").length;
+  const knownIds = new Set(availability.filter((item) => item.state === "available").map((item) => item.subjectId));
+  const unknownSubjects = ids
+    .filter((id) => !knownIds.has(id))
+    .map((id) => subjectById.get(id))
+    .filter((subject): subject is NonNullable<typeof subject> => Boolean(subject))
+    .slice(0, 12);
   return {
     countryCode: country,
     providers,
@@ -236,6 +242,7 @@ export function getProviderOverview(subjectIds: number[], countryCode: string): 
     trackedSubjectCount: ids.length,
     knownSubjectCount,
     unknownSubjectCount: Math.max(0, ids.length - knownSubjectCount),
+    unknownSubjects,
     sources: [...new Set(availability.flatMap((item) => item.offers.map((offer) => offer.source)))],
     attributionSources: automaticSourcePresent ? ["tmdb-justwatch"] : [],
     generatedAt: new Date().toISOString(),

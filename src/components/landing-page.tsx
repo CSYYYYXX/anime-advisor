@@ -7,6 +7,7 @@ import {
   Bot,
   Check,
   Database,
+  Github,
   LogIn,
   MessageSquareQuote,
   Search,
@@ -84,6 +85,15 @@ const TEXT = {
     gBody: "从作品表现与 Bangumi 社区讨论出发，整理成中、日、英三版有立场、有重点的原创锐评。",
     nTitle: "N老师如是说",
     nBody: "由站长本人亲自撰写，保留个人审美与立场；尚未形成判断时，就先不急着下结论。",
+    updatesLabel: "DESK UPDATES",
+    updatesTitle: "编辑部最近上新。",
+    updatesBody: "推荐台在持续打磨，从加载演出到开放源码，这些是最近值得一看的变化。",
+    updates: [
+      { tag: "MASCOT", title: "看板娘「参谋小姐」上任", body: "推荐加载不再干等：参谋小姐会翻资料、写评语、举笔欢呼，全程实况汇报进度。" },
+      { tag: "STAGE", title: "结果页开卡演出", body: "推荐卡逐张登场、评分环动态描绘；8.5 分以上的作品佩戴 EDITOR'S GOLD 金标。" },
+      { tag: "OPEN SOURCE", title: "代码全面开源", body: "推荐台与数据管线已发布在 GitHub，欢迎围观架构或提出建议。" },
+    ],
+    updatesRepo: "在 GitHub 查看源码",
     accessLabel: "MEMBERS' DESK / 次の一本へ",
     accessTitle: "你的下一部，值得认真挑选。",
     accessBody: "创建账户后即可进入完整推荐台、阅读季度锐评，慢慢建立只属于自己的观看坐标。",
@@ -127,6 +137,15 @@ const TEXT = {
     gBody: "作品の出来と Bangumi コミュニティの声を手掛かりに、中・日・英で要点と立場のあるオリジナル評を届けます。",
     nTitle: "N先生曰く",
     nBody: "サイト主本人が、自分の美意識と立場で執筆します。まだ判断できない作品には、急いで結論を出しません。",
+    updatesLabel: "DESK UPDATES",
+    updatesTitle: "編集部の最近のアップデート。",
+    updatesBody: "演出からオープンソース化まで、推薦デスクは磨き込みを続けています。",
+    updates: [
+      { tag: "MASCOT", title: "看板娘「参謀さん」着任", body: "読み込み中は参謀さんが資料をめくり、評を書き、進捗を実況します。" },
+      { tag: "STAGE", title: "結果画面のカード演出", body: "推薦カードが一枚ずつ登場し、スコアリングが動きます。8.5以上には EDITOR'S GOLD。" },
+      { tag: "OPEN SOURCE", title: "ソースコード公開", body: "推薦デスクとデータパイプラインを GitHub で公開しています。" },
+    ],
+    updatesRepo: "GitHub でソースを見る",
     accessLabel: "MEMBERS' DESK / 次の一本へ",
     accessTitle: "次の一本だからこそ、丁寧に選ぼう。",
     accessBody: "アカウントを作ると、推薦デスクとシーズン評のすべてに入り、自分だけの鑑賞座標を育てられます。",
@@ -170,6 +189,15 @@ const TEXT = {
     gBody: "Drawing on the work itself and Bangumi community perspectives, G delivers focused original criticism in Chinese, Japanese, and English.",
     nTitle: "Thus Spoke N",
     nBody: "Written personally by the site owner, with an individual taste and point of view. When a judgment is not ready, the desk does not rush one.",
+    updatesLabel: "DESK UPDATES",
+    updatesTitle: "Fresh from the editorial desk.",
+    updatesBody: "The desk keeps evolving — from stage direction to open source, here is what recently shipped.",
+    updates: [
+      { tag: "MASCOT", title: "Meet the desk mascot", body: "While recommendations load, the strategist keeps flipping files, writing notes, and reporting every step." },
+      { tag: "STAGE", title: "Card-reveal results", body: "Cards deal in one by one with animated score rings; titles rated 8.5+ wear EDITOR'S GOLD." },
+      { tag: "OPEN SOURCE", title: "Fully open source", body: "The desk and its data pipeline are now published on GitHub." },
+    ],
+    updatesRepo: "View the source on GitHub",
     accessLabel: "MEMBERS' DESK / 次の一本へ",
     accessTitle: "Your next anime deserves a thoughtful choice.",
     accessBody: "Create an account to enter the full recommendation and seasonal desks, and begin shaping a viewing compass of your own.",
@@ -271,6 +299,20 @@ export function LandingPage({ subjectCount }: { subjectCount: number }) {
           <div className="landing-critics">
             <article><Bot size={23} /><small>G EDITORIAL / 作品批評</small><h3>{text.gTitle}</h3><p>{text.gBody}</p><span>G</span></article>
             <article><ShieldCheck size={23} /><small>OWNER SIGNED / 本人執筆</small><h3>{text.nTitle}</h3><p>{text.nBody}</p><span>N</span></article>
+          </div>
+        </section>
+
+        <section className="landing-updates landing-reveal" id="updates">
+          <div className="landing-section-copy">
+            <div className="section-label"><span>04</span>{text.updatesLabel}</div>
+            <h2>{text.updatesTitle}</h2>
+            <p>{text.updatesBody}</p>
+            <a className="landing-repo-link" href="https://github.com/CSYYYYXX/anime-advisor" target="_blank" rel="noreferrer"><Github size={15} />{text.updatesRepo}<ArrowRight size={14} /></a>
+          </div>
+          <div className="landing-update-cards">
+            {text.updates.map((item) => (
+              <article key={item.tag}><small>{item.tag}</small><h3>{item.title}</h3><p>{item.body}</p></article>
+            ))}
           </div>
         </section>
 

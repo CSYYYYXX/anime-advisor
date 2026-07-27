@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Bot, Edit3, ExternalLink, RefreshCw, Save, ShieldCheck, Sparkles, Tv2, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { localizeTag, subjectTitle, useI18n } from "@/lib/i18n";
-import type { Locale, SeasonReviewContent, SeasonalResponse, SeasonalSubject } from "@/lib/types";
+import type { Locale, SeasonReviewContent, SeasonalResponse, SeasonalSubject, Subject } from "@/lib/types";
 import { CoverImage } from "./cover-image";
 import { trackProviderClick } from "@/lib/client-events";
 
@@ -21,7 +21,7 @@ function initialSeason() {
   return { year: now.getFullYear(), month: (month >= 10 ? 10 : month >= 7 ? 7 : month >= 4 ? 4 : 1) as 1 | 4 | 7 | 10 };
 }
 
-export function SeasonalDesk() {
+export function SeasonalDesk({ onOpenSubject }: { onOpenSubject?: (subject: Subject) => void } = {}) {
   const { locale } = useI18n();
   const text = TEXT[locale];
   const { data: session } = authClient.useSession();
@@ -109,9 +109,24 @@ export function SeasonalDesk() {
           const review = source === "g" ? subject.gReview : subject.nReview;
           return (
             <article className="season-review" key={subject.id}>
-              <div className="season-review-cover"><CoverImage subject={subject} sizes="110px" eager /></div>
+              <div className="season-review-cover">
+                {onOpenSubject ? (
+                  <button className="cover-button" onClick={() => onOpenSubject(subject)} aria-label={subjectTitle(subject, locale)}>
+                    <CoverImage subject={subject} sizes="110px" eager />
+                  </button>
+                ) : (
+                  <CoverImage subject={subject} sizes="110px" eager />
+                )}
+              </div>
               <div className="season-review-copy">
-                <div className="season-review-title"><span>{subject.year} · {review?.score !== null && review?.score !== undefined ? `${review.source.toUpperCase()} ${review.score.toFixed(1)}` : `BGM ${subject.score.toFixed(1)}`}</span><h3>{subjectTitle(subject, locale)}</h3></div>
+                <div className="season-review-title">
+                  <span>{subject.year} · {review?.score !== null && review?.score !== undefined ? `${review.source.toUpperCase()} ${review.score.toFixed(1)}` : `BGM ${subject.score.toFixed(1)}`}</span>
+                  {onOpenSubject ? (
+                    <button className="title-button" onClick={() => onOpenSubject(subject)}><h3>{subjectTitle(subject, locale)}</h3></button>
+                  ) : (
+                    <h3>{subjectTitle(subject, locale)}</h3>
+                  )}
+                </div>
                 {review ? (
                   <>
                     <h4>{review.content.headline}</h4>

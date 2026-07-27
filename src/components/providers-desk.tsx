@@ -25,6 +25,7 @@ const TEXT = {
     stale: "条信息需要复核", flatrate: "会员可看", free: "免费或广告可看", save: "保存设置", saved: "设置已保存", saving: "正在保存",
     checked: "最近核对", editor: "站长核对",
     loading: "正在核对平台数据", failed: "平台数据暂时无法加载。", source: "平台信息仅显示已核对记录；版权可能变化，请以平台页面为准。",
+    unsaved: "有未保存的修改", useDetected: "改用建议地区", unknownListTitle: "平台数据未知的作品", unknownHint: "打开详情页可以提交你确认过的观看平台，站长核对后会展示给所有人。",
     credits: "DATA CREDITS / 数据来源", automaticCredit: "本页自动观看平台数据由 JustWatch 提供，并通过 TMDB Watch Providers API 获取。", sourceLinks: "官方数据来源",
     countries: { CN: "中国大陆", JP: "日本", US: "美国", HK: "中国香港", TW: "中国台湾" },
   },
@@ -41,6 +42,7 @@ const TEXT = {
     stale: "件は再確認が必要", flatrate: "見放題", free: "無料・広告付き", save: "設定を保存", saved: "保存しました", saving: "保存中",
     checked: "最終確認", editor: "運営確認",
     loading: "配信情報を確認しています", failed: "配信情報を読み込めませんでした。", source: "確認できた情報のみ表示します。最新の配信状況は各サービスでご確認ください。",
+    unsaved: "未保存の変更があります", useDetected: "候補地域を使う", unknownListTitle: "配信情報が未確認の作品", unknownHint: "詳細ページから確認済みの配信先を報告できます。運営の確認後に全員へ公開されます。",
     credits: "DATA CREDITS / データ出典", automaticCredit: "このページの自動配信情報は JustWatch により提供され、TMDB Watch Providers API を通じて取得しています。", sourceLinks: "公式データ提供元",
     countries: { CN: "中国大陸", JP: "日本", US: "アメリカ", HK: "香港", TW: "台湾" },
   },
@@ -57,6 +59,7 @@ const TEXT = {
     stale: "records need rechecking", flatrate: "Included with subscription", free: "Free or ad-supported", save: "Save settings", saved: "Settings saved", saving: "Saving",
     checked: "Last checked", editor: "site editor",
     loading: "Checking provider data", failed: "Provider data could not be loaded.", source: "Only verified records are shown. Rights can change, so confirm on the provider site.",
+    unsaved: "Unsaved changes", useDetected: "Use suggested region", unknownListTitle: "Titles without provider data", unknownHint: "Open a title to report a provider you have confirmed; verified reports become visible to everyone.",
     credits: "DATA CREDITS / SOURCES", automaticCredit: "Automated streaming availability on this page is provided by JustWatch through the TMDB Watch Providers API.", sourceLinks: "Official data sources",
     countries: { CN: "Mainland China", JP: "Japan", US: "United States", HK: "Hong Kong", TW: "Taiwan" },
   },
@@ -87,10 +90,12 @@ export function ProvidersDesk({ subjectCount, archiveDate }: { subjectCount: num
   const [overview, setOverview] = useState<ProviderOverview | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState("");
   const [error, setError] = useState("");
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const country = activeCountry(preferences || DEFAULT_PREFERENCES);
   const loading = Boolean(preferences) && overview?.countryCode !== country;
+  const dirty = Boolean(preferences && savedSnapshot && JSON.stringify(preferences) !== savedSnapshot);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,10 +108,12 @@ export function ProvidersDesk({ subjectCount, archiveDate }: { subjectCount: num
         if (cancelled) return;
         const detected = COUNTRIES.includes(result.detectedCountry as typeof COUNTRIES[number]) ? result.detectedCountry : null;
         setDetectedCountry(detected);
-        setPreferences({
+        const loadedPreferences = {
           ...result.preferences,
           homeCountry: result.preferences.homeCountry || detected || "JP",
-        });
+        };
+        setPreferences(loadedPreferences);
+        setSavedSnapshot(JSON.stringify(loadedPreferences));
       })
       .catch(() => { if (!cancelled) setError(text.failed); });
     return () => { cancelled = true; };
@@ -168,6 +175,7 @@ export function ProvidersDesk({ subjectCount, archiveDate }: { subjectCount: num
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "save failed");
       setPreferences(result.preferences as ViewingPreferences);
+      setSavedSnapshot(JSON.stringify(result.preferences));
       setSaved(true);
     } catch {
       setError(text.failed);
@@ -203,7 +211,12 @@ export function ProvidersDesk({ subjectCount, archiveDate }: { subjectCount: num
               <div className="provider-region-fields">
                 <label><span>{text.home}</span><select value={preferences.homeCountry || "JP"} onChange={(event) => setPreference({ homeCountry: event.target.value })}>{COUNTRIES.map((code) => <option key={code} value={code}>{text.countries[code]}</option>)}</select></label>
                 <label><span>{text.temporary}</span><select value={preferences.temporaryCountry || ""} onChange={(event) => setPreference({ temporaryCountry: event.target.value || null })}><option value="">{text.noTemporary}</option>{COUNTRIES.map((code) => <option key={code} value={code}>{text.countries[code]}</option>)}</select></label>
-                {detectedCountry && <p>{text.detected}: <b>{text.countries[detectedCountry as keyof typeof text.countries] || detectedCountry}</b></p>}
+                {detectedCountry && (
+                  <p>
+                    {text.detected}: <b>{text.countries[detectedCountry as keyof typeof text.countries] || detectedCountry}</b>
+                    {detectedCountry !== preferences.homeCountry && <button className="provider-use-detected" onClick={() => setPreference({ homeCountry: detectedCountry })}>{text.useDetected}</button>}
+                  </p>
+                )}
               </div>
             </section>
 
@@ -245,7 +258,11 @@ export function ProvidersDesk({ subjectCount, archiveDate }: { subjectCount: num
                   return (
                     <article className={`provider-row ${hidden ? "is-hidden" : ""}`} key={provider.id}>
                       <span className={`provider-swatch swatch-${index % 6}`}>{provider.shortName.slice(0, 1)}</span>
-                      <div><strong>{provider.name}</strong><a href={provider.homepageUrl} target="_blank" rel="noreferrer" onClick={() => trackProviderClick({ subjectId: null, providerId: provider.id, countryCode: country, surface: "providers" })}>{provider.shortName}<ExternalLink size={11} /></a></div>
+                      <div>
+                        <strong>{provider.name}</strong>
+                        <a href={provider.homepageUrl} target="_blank" rel="noreferrer" onClick={() => trackProviderClick({ subjectId: null, providerId: provider.id, countryCode: country, surface: "providers" })}>{provider.shortName}<ExternalLink size={11} /></a>
+                        <i className="provider-cover-bar" aria-hidden="true"><b style={{ width: `${Math.min(100, Math.round(((coverage?.subjectCount || 0) / Math.max(1, overview?.trackedSubjectCount || 0)) * 100))}%` }} /></i>
+                      </div>
                       <p>{coverage ? `${coverage.subjectCount} / ${overview?.trackedSubjectCount || 0}` : `0 / ${overview?.trackedSubjectCount || 0}`}</p>
                       <div className="provider-row-actions">
                         <button className={preferred ? "is-active" : ""} onClick={() => updateProvider(provider, "preferred")} title={text.preferred} aria-label={`${text.preferred}: ${provider.name}`} aria-pressed={preferred}><Star size={16} fill={preferred ? "currentColor" : "none"} /></button>
@@ -267,6 +284,13 @@ export function ProvidersDesk({ subjectCount, archiveDate }: { subjectCount: num
               {loading && <div className="tracking-empty"><span className="spinner" />{text.loading}</div>}
               {!loading && !overview?.coverage.length && <p className="provider-unknown-note">{text.emptyCoverage}</p>}
               {!loading && Boolean(overview?.coverage.length) && <div className="provider-coverage-table">{overview?.coverage.map((item) => <div key={item.provider.id}><strong>{item.provider.name}</strong><span>{item.subjectCount} / {overview.trackedSubjectCount}</span><div className="provider-covered-titles" aria-label={text.coveredTitles}>{item.subjects.slice(0, 4).map((subject) => <button key={subject.id} onClick={() => setSelectedSubject(subject)}>{subjectTitle(subject, locale)}</button>)}{item.subjects.length > 4 && <small>+{item.subjects.length - 4}</small>}</div><small>{item.flatrateCount} {text.flatrate} · {item.freeCount} {text.free}{item.staleCount ? ` · ${item.staleCount} ${text.stale}` : ""}<br />{text.checked} {item.checkedAt?.slice(0, 10) || "--"} · {item.sources.map((source) => source === "admin" ? text.editor : source).join(" / ")}</small></div>)}</div>}
+              {!loading && Boolean(overview?.unknownSubjects?.length) && (
+                <div className="provider-unknown-list">
+                  <header><strong>{text.unknownListTitle}</strong><span>{overview?.unknownSubjectCount}</span></header>
+                  <div>{overview?.unknownSubjects.map((subject) => <button key={subject.id} onClick={() => setSelectedSubject(subject)}>{subjectTitle(subject, locale)}</button>)}</div>
+                  <p>{text.unknownHint}</p>
+                </div>
+              )}
               <p className="provider-source-note">{text.source}</p>
               {usesTmdbWatchProviders && (
                 <aside className="provider-attribution" aria-label={text.credits}>
@@ -287,6 +311,12 @@ export function ProvidersDesk({ subjectCount, archiveDate }: { subjectCount: num
           </>
         )}
       </main>
+      {dirty && (
+        <div className="provider-dirty-bar" role="status">
+          <span>{text.unsaved}</span>
+          <button onClick={() => void save()} disabled={saving}>{saving ? <RefreshCw className="spin-icon" size={14} /> : <Save size={14} />}{saving ? text.saving : text.save}</button>
+        </div>
+      )}
       <WorkspaceFooter archiveDate={archiveDate} />
       <SubjectDrawer subject={selectedSubject} onClose={() => setSelectedSubject(null)} />
     </div>

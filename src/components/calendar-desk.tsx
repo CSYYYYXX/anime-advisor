@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarCheck, Check, ChevronLeft, ChevronRight, Clock3, RotateCcw } from "lucide-react";
+import { CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock3, FastForward, RotateCcw } from "lucide-react";
 import { CoverImage } from "./cover-image";
+import { SubjectDrawer } from "./subject-drawer";
 import { WorkspaceFooter, WorkspaceHeader } from "./workspace-header";
 import { subjectTitle, useI18n } from "@/lib/i18n";
-import type { CalendarResponse } from "@/lib/types";
+import type { BehindItem, CalendarResponse, Subject } from "@/lib/types";
 
 const TEXT = {
-  zh: { eyebrow: "ON AIR / 放送カレンダー", title: "追番日历", subtitle: "按实际播出日期整理你关注的作品。", today: "回到本周", loading: "正在核对本周更新", failed: "追番日历暂时无法加载。", empty: "这一天没有关注作品更新。", noTracking: "片单里还没有正在关注的作品。", start: "去片单添加作品", watched: "看到这里", caught: "已跟上", behind: "落后", episodes: "话", watching: "正在追", totalBehind: "待补" },
-  ja: { eyebrow: "ON AIR / 放送カレンダー", title: "視聴カレンダー", subtitle: "気になる作品を実際の放送日ごとに整理します。", today: "今週に戻る", loading: "今週の放送を確認しています", failed: "カレンダーを読み込めませんでした。", empty: "この日は登録作品の放送がありません。", noTracking: "追跡中の作品はまだありません。", start: "マイリストへ", watched: "ここまで視聴", caught: "追いついています", behind: "あと", episodes: "話", watching: "視聴中", totalBehind: "未視聴" },
-  en: { eyebrow: "ON AIR / 放送カレンダー", title: "Watching calendar", subtitle: "Your tracked titles, organized by their actual air dates.", today: "This week", loading: "Checking this week’s schedule", failed: "The calendar could not be loaded.", empty: "None of your tracked titles air on this day.", noTracking: "You are not tracking any titles yet.", start: "Open my list", watched: "Watched through", caught: "Caught up", behind: "behind", episodes: "eps", watching: "Watching", totalBehind: "To catch up" },
+  zh: { eyebrow: "ON AIR / 放送カレンダー", title: "追番日历", subtitle: "按实际播出日期整理你关注的作品。", today: "回到本周", loading: "正在核对本周更新", failed: "追番日历暂时无法加载。", empty: "这一天没有关注作品更新。", noTracking: "片单里还没有正在关注的作品。", start: "去片单添加作品", watched: "看到这里", caught: "已跟上", behind: "落后", episodes: "话", watching: "正在追", totalBehind: "待补", ics: "订阅日历 (.ics)", icsHint: "导出未来四周的播出安排，可导入系统日历。", behindBand: "待补清单", behindBandNote: "这些作品的最新话已播出，还没标记看完。", catchUp: "补到最新", details: "查看详情" },
+  ja: { eyebrow: "ON AIR / 放送カレンダー", title: "視聴カレンダー", subtitle: "気になる作品を実際の放送日ごとに整理します。", today: "今週に戻る", loading: "今週の放送を確認しています", failed: "カレンダーを読み込めませんでした。", empty: "この日は登録作品の放送がありません。", noTracking: "追跡中の作品はまだありません。", start: "マイリストへ", watched: "ここまで視聴", caught: "追いついています", behind: "あと", episodes: "話", watching: "視聴中", totalBehind: "未視聴", ics: "カレンダー購読 (.ics)", icsHint: "今後4週間の放送予定を書き出し、カレンダーアプリに取り込めます。", behindBand: "積んでいる作品", behindBandNote: "最新話が放送済みで、まだ視聴記録がありません。", catchUp: "最新話まで視聴", details: "詳細を見る" },
+  en: { eyebrow: "ON AIR / 放送カレンダー", title: "Watching calendar", subtitle: "Your tracked titles, organized by their actual air dates.", today: "This week", loading: "Checking this week’s schedule", failed: "The calendar could not be loaded.", empty: "None of your tracked titles air on this day.", noTracking: "You are not tracking any titles yet.", start: "Open my list", watched: "Watched through", caught: "Caught up", behind: "behind", episodes: "eps", watching: "Watching", totalBehind: "To catch up", ics: "Subscribe (.ics)", icsHint: "Export the next four weeks of air dates for your calendar app.", behindBand: "Catch-up queue", behindBandNote: "The latest episodes of these titles have aired without a watch record.", catchUp: "Catch up to latest", details: "Open details" },
 } as const;
 
 function localISO(date: Date): string {
@@ -38,9 +39,11 @@ export function CalendarDesk({ subjectCount, archiveDate }: { subjectCount: numb
   const text = TEXT[locale];
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [data, setData] = useState<CalendarResponse | null>(null);
+  const [behind, setBehind] = useState<BehindItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState<Subject | null>(null);
   const dates = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)), [weekStart]);
   const from = localISO(dates[0]);
   const to = localISO(dates[6]);
@@ -57,6 +60,23 @@ export function CalendarDesk({ subjectCount, archiveDate }: { subjectCount: numb
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    let cancelled = false;
+    void refreshBehind(() => cancelled);
+    return () => { cancelled = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function refreshBehind(isCancelled: () => boolean = () => false) {
+    try {
+      const response = await fetch("/api/library/behind", { cache: "no-store" });
+      if (!response.ok) return;
+      const value = await response.json() as { items: BehindItem[] };
+      if (!isCancelled()) setBehind(value.items);
+    } catch {
+      // The catch-up band is optional; the calendar still renders without it.
+    }
+  }
 
   const byDate = useMemo(() => new Map((data?.days || []).map((day) => [day.date, day.items])), [data]);
   const today = localISO(new Date());
@@ -91,6 +111,7 @@ export function CalendarDesk({ subjectCount, archiveDate }: { subjectCount: numb
           } : item),
         })),
       } : current);
+      void refreshBehind();
     } catch {
       setError(text.failed);
     } finally {
@@ -104,10 +125,13 @@ export function CalendarDesk({ subjectCount, archiveDate }: { subjectCount: numb
       <main className="workspace tracking-workspace calendar-workspace">
         <section className="tracking-heading calendar-heading">
           <div><small>{text.eyebrow}</small><h1>{text.title}</h1><p>{text.subtitle}</p></div>
-          <div className="week-controls">
-            <button onClick={() => changeWeek(addDays(weekStart, -7))} title="Previous week" aria-label="Previous week"><ChevronLeft size={18} /></button>
-            <button className="week-today" onClick={() => changeWeek(mondayOf(new Date()))}><RotateCcw size={14} />{text.today}</button>
-            <button onClick={() => changeWeek(addDays(weekStart, 7))} title="Next week" aria-label="Next week"><ChevronRight size={18} /></button>
+          <div className="calendar-heading-tools">
+            <a className="calendar-ics" href="/api/calendar/ics" download title={text.icsHint}><CalendarPlus size={15} />{text.ics}</a>
+            <div className="week-controls">
+              <button onClick={() => changeWeek(addDays(weekStart, -7))} title="Previous week" aria-label="Previous week"><ChevronLeft size={18} /></button>
+              <button className="week-today" onClick={() => changeWeek(mondayOf(new Date()))}><RotateCcw size={14} />{text.today}</button>
+              <button onClick={() => changeWeek(addDays(weekStart, 7))} title="Next week" aria-label="Next week"><ChevronRight size={18} /></button>
+            </div>
           </div>
         </section>
 
@@ -116,6 +140,32 @@ export function CalendarDesk({ subjectCount, archiveDate }: { subjectCount: numb
           <div><Clock3 size={18} /><span>{text.totalBehind}</span><b>{data?.behindCount || 0}</b></div>
           <strong>{new Intl.DateTimeFormat(localeCode, { month: "short", day: "numeric" }).format(dates[0])} – {new Intl.DateTimeFormat(localeCode, { month: "short", day: "numeric", year: "numeric" }).format(dates[6])}</strong>
         </section>
+
+        {behind.length > 0 && (
+          <section className="calendar-behind-band" aria-label={text.behindBand}>
+            <header><strong>{text.behindBand}</strong><span>{text.behindBandNote}</span></header>
+            <div className="calendar-behind-list">
+              {behind.map((item) => (
+                <article key={item.subjectId}>
+                  <button className="cover-button" onClick={() => setSelected(item.subject)} aria-label={text.details}>
+                    <div className="calendar-cover"><CoverImage subject={item.subject} sizes="46px" /></div>
+                  </button>
+                  <div>
+                    <button className="title-button" onClick={() => setSelected(item.subject)}><h3>{subjectTitle(item.subject, locale)}</h3></button>
+                    <span>{text.behind} {item.behindEpisodes} {text.episodes} · {item.episodeProgress} / {item.latestAiredEpisode}</span>
+                  </div>
+                  <button
+                    className="calendar-catchup"
+                    disabled={busy.has(item.subjectId)}
+                    onClick={() => void markWatched(item.subjectId, item.latestAiredEpisode, item.status, item.subject.episodeCount)}
+                  >
+                    <FastForward size={14} />{text.catchUp}
+                  </button>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         {error && <p className="tracking-error">{error}</p>}
         {loading && <div className="tracking-empty"><span className="spinner" />{text.loading}</div>}
@@ -134,10 +184,12 @@ export function CalendarDesk({ subjectCount, archiveDate }: { subjectCount: numb
                       const watched = item.state.episodeProgress >= item.episode.sort;
                       return (
                         <div className="calendar-anime" key={item.episode.id}>
-                          <div className="calendar-cover"><CoverImage subject={item.subject} sizes="52px" /></div>
+                          <button className="cover-button" onClick={() => setSelected(item.subject)} aria-label={text.details}>
+                            <div className="calendar-cover"><CoverImage subject={item.subject} sizes="52px" /></div>
+                          </button>
                           <div className="calendar-anime-copy">
                             <p>{item.episode.sort} {text.episodes}{item.episode.durationMinutes ? ` · ${item.episode.durationMinutes} min` : ""}</p>
-                            <h2>{subjectTitle(item.subject, locale)}</h2>
+                            <button className="title-button" onClick={() => setSelected(item.subject)}><h2>{subjectTitle(item.subject, locale)}</h2></button>
                             {(item.episode.nameCn || item.episode.name) && <span>{item.episode.nameCn || item.episode.name}</span>}
                           </div>
                           <div className="calendar-progress-state">
@@ -155,6 +207,7 @@ export function CalendarDesk({ subjectCount, archiveDate }: { subjectCount: numb
         )}
       </main>
       <WorkspaceFooter archiveDate={archiveDate} />
+      <SubjectDrawer subject={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

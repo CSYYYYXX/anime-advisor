@@ -255,7 +255,7 @@ export function AnimeAdvisor() {
             ) : <LoadingCards />}
           </section>
         )}
-        {!loading && !result && <SeasonalDesk />}
+        {!loading && !result && <SeasonalDesk onOpenSubject={setSelected} />}
       </main>
 
       <WorkspaceFooter archiveDate={discover?.archiveDate} />

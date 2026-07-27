@@ -207,6 +207,7 @@ export type ProviderOverview = {
   trackedSubjectCount: number;
   knownSubjectCount: number;
   unknownSubjectCount: number;
+  unknownSubjects: Subject[];
   sources: string[];
   attributionSources: string[];
   generatedAt: string;
